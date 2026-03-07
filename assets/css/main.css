@@ -142,12 +142,12 @@ li,
   --tp-common-px-white: #FFFFFF;
   --tp-common-px-black: #0A0A0A;
   --tp-common-px-black-2: #1E1E1E;
-  --tp-common-px-red: #E11010;
-  --tp-common-px-orange: #FF471D;
-  --tp-common-px-orange-dark: #FF572D;
+  --tp-common-px-red: #EABA39;
+  --tp-common-px-orange: #EABA39;
+  --tp-common-px-orange-dark: #EABA39;
   --tp-grey-px-1: #F6F7F9;
   --tp-text-px-body: #6D6868;
-  --tp-theme-px-1: #FF5E00;
+  --tp-theme-px-1: #EABA39;
   --tp-border-px-1: #EAEBED;
 }
 
@@ -5166,7 +5166,7 @@ input[type=color] {
 }
 @media (max-width: 767px) {
   .px-hero-bg {
-    padding-top: 210px;
+    padding-top: 100px;
   }
 }
 .px-hero-bg-img {
@@ -9678,7 +9678,7 @@ input[type=color] {
   height: 10px;
   width: 100%;
   display: inline-block;
-  background-color: #ff471d;
+  background-color: #EABA39;
 }
 .px-line-shape span:nth-child(2) {
   margin-top: 8px;
@@ -9990,7 +9990,7 @@ input[type=color] {
 .px-funfact-inner-style .ar-funfact-item {
   padding: 45px;
   padding-bottom: 35px;
-  box-shadow: -1px 0 0 0 #E11010;
+  box-shadow: -1px 0 0 0 #EABA39;
   border: 1px solid rgba(30, 30, 30, 0.06);
 }
 @media only screen and (min-width: 1400px) and (max-width: 1599px), only screen and (min-width: 1200px) and (max-width: 1399px), only screen and (min-width: 992px) and (max-width: 1199px), only screen and (min-width: 576px) and (max-width: 767px) {
@@ -13403,7 +13403,7 @@ input[type=color] {
   transition: all 0.6s ease-out;
   line-height: 20px;
   border-radius: 50%;
-  background: #e11010;
+  background: #EABA39;
   -webkit-transform: translate(-50%, -50%);
   -moz-transform: translate(-50%, -50%);
   -ms-transform: translate(-50%, -50%);
@@ -16289,6 +16289,22 @@ input[type=color] {
 }
 .tp-blog-item:hover .tp-blog-thumb img {
   transform: scale(1.1);
+}
+
+/* Hide Spline Watermark Globally */
+.spline-watermark,
+#spline-watermark,
+.spline-logo,
+#logo {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    z-index: -999 !important;
+}
+
+spline-viewer::part(logo) {
+    display: none !important;
 }
 
 /*# sourceMappingURL=main.css.map */

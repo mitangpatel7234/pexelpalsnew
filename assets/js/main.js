@@ -666,7 +666,7 @@
 			}
 		})
 		.fromTo(".px-header-logo-anim",
-			{ width: "100%" }, 
+			{ width: "70%" }, 
 			{ width: "95px", ease: "power2.out" }
 		);
 	}
