@@ -9021,7 +9021,7 @@ input[type=color] {
   position: relative;
   pointer-events: none;
   height: 650px;
-  overflow: hidden;
+  overflow: visible;
   margin-top: -270px;
 }
 .px-capsule-top-wrapper .px-capsule-item-wrapper > * {
@@ -9046,11 +9046,18 @@ input[type=color] {
   color: var(--tp-common-px-black);
   font-family: var(--tp-ff-thundermed);
 }
-@media only screen and (min-width: 992px) and (max-width: 1199px), only screen and (min-width: 768px) and (max-width: 991px), (max-width: 767px) {
+@media only screen and (min-width: 992px) and (max-width: 1199px), only screen and (min-width: 768px) and (max-width: 991px) {
   .px-capsule-item {
     font-size: 20px;
     height: 130px !important;
     width: 130px !important;
+  }
+}
+@media (max-width: 767px) {
+  .px-capsule-item {
+    font-size: 14px;
+    height: 90px !important;
+    width: 90px !important;
   }
 }
 .px-capsule-subtitle {
@@ -15877,6 +15884,7 @@ input[type=color] {
   background-size: 0% 100%;
   background-repeat: no-repeat;
   -webkit-background-clip: text;
+  background-clip: text;
   font-family: var(--tp-ff-morganite-bold);
   -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 2px rgba(255, 255, 255, 0.4);
@@ -16308,3 +16316,16 @@ spline-viewer::part(logo) {
 }
 
 /*# sourceMappingURL=main.css.map */
+
+/* Custom Capsule Modal Styles */
+.px-capsule-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 9998; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+.px-capsule-overlay.active { opacity: 1; visibility: visible; }
+.px-capsule-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -40%); width: 90%; max-width: 400px; background: rgba(30,30,30, 0.85); border: 1px solid rgba(255,255,255, 0.1); box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 24px; padding: 40px; z-index: 9999; text-align: center; opacity: 0; visibility: hidden; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.px-capsule-modal.active { opacity: 1; visibility: visible; transform: translate(-50%, -50%); }
+.px-capsule-modal .close-btn { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.1); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; transition: all 0.3s; }
+.px-capsule-modal .close-btn:hover { background: var(--tp-common-px-red); transform: rotate(90deg); }
+.px-capsule-modal h4 { font-size: 28px; color: #fff; margin-bottom: 15px; font-family: var(--tp-ff-thundermed); letter-spacing: 1px; }
+.px-capsule-modal p { color: #ccc; font-size: 16px; line-height: 1.6; margin-bottom: 30px; }
+.px-capsule-modal .px-btn { background: #fff; color: #000; padding: 12px 25px; border-radius: 30px; font-weight: 500; text-transform: uppercase; font-size: 14px; }
+.px-capsule-modal .px-btn:hover { background: var(--tp-common-px-red); color: #fff; }
+

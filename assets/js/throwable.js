@@ -79,7 +79,58 @@
       });
       this.mouse.mousewheel = function () { /* do nothing */ };
 
-      this.DOM.element.addEventListener("mouseleave", this.mouse.mouseup);
+      const mousedownOrigin = this.mouse.mousedown;
+      const mousemoveOrigin = this.mouse.mousemove;
+      const mouseupOrigin = this.mouse.mouseup;
+
+      el.removeEventListener("touchstart", mousedownOrigin);
+      el.removeEventListener("touchmove", mousemoveOrigin);
+      el.removeEventListener("touchend", mouseupOrigin);
+
+      let isDraggingBody = false;
+
+      const mockEvent = (e) => ({
+        preventDefault: () => {},
+        changedTouches: e.changedTouches,
+        pageX: e.pageX,
+        pageY: e.pageY,
+        button: e.button,
+        type: e.type
+      });
+
+      el.addEventListener("touchstart", (e) => {
+        if (e.target.closest('[data-px-throwable-el]')) {
+           isDraggingBody = true;
+           mousedownOrigin(e);
+        } else {
+           isDraggingBody = false;
+           mousedownOrigin(mockEvent(e));
+        }
+      }, { passive: false });
+
+      el.addEventListener("touchmove", (e) => {
+        if (isDraggingBody) {
+           mousemoveOrigin(e);
+        } else {
+           mousemoveOrigin(mockEvent(e));
+        }
+      }, { passive: false });
+
+      el.addEventListener("touchend", (e) => {
+        isDraggingBody = false;
+        mouseupOrigin(mockEvent(e));
+      });
+
+      // Drag released anywhere on page, not just on element leave
+      document.addEventListener("mouseup", this.mouse.mouseup);
+
+      // Track mousemove globally so drag works when cursor leaves the element
+      const self = this;
+      document.addEventListener("mousemove", function(e) {
+        if (self.mouseConstraint && self.mouseConstraint.body) {
+          self.mouse.mousemove(e);
+        }
+      });
 
       this.mouseConstraint = Matter.MouseConstraint.create(this.engine, {
         mouse: this.mouse,
@@ -101,8 +152,10 @@
     }
 
     createBoundries() {
-      this.boundStart = Matter.Bodies.rectangle(-250, this.height / 2, 500, 4 * this.height, { isStatic: !0 });
-      this.boundEnd = Matter.Bodies.rectangle(this.width + 250, this.height / 2, 500, 4 * this.height, { isStatic: !0 });
+      const sectionEl = this.DOM.element.closest(".px-capsule-area") || this.DOM.element;
+      const wallH = Math.max((sectionEl.offsetHeight || 1200) * 4, this.height * 4);
+      this.boundStart = Matter.Bodies.rectangle(-250, this.height / 2, 500, wallH, { isStatic: !0 });
+      this.boundEnd = Matter.Bodies.rectangle(this.width + 250, this.height / 2, 500, wallH, { isStatic: !0 });
       this.boundBottom = Matter.Bodies.rectangle(0, this.height + 250, 2 * this.width, 500, { isStatic: !0 });
       Matter.Composite.add(this.engine.world, [this.boundBottom, this.boundStart, this.boundEnd])
     }
@@ -134,7 +187,8 @@
     }
 
     createTopBound() {
-      this.boundTop = Matter.Bodies.rectangle(0, 0, 2 * this.width, 500, { isStatic: !0 });
+      // Place far above so capsules can be dragged up into the title area freely this.boundTop = Matter.Bodies.rectangle(0, 0, 2 * this.width, 500, { isStatic: !0 });
+      this.boundTop = Matter.Bodies.rectangle(0, -5000, 2 * this.width, 500, { isStatic: !0 });
       Matter.Composite.add(this.engine.world, [this.boundTop])
     }
 
@@ -149,7 +203,7 @@
 
     updateBoundries() {
       this.boundTop && Matter.Body.setVertices(this.boundTop,
-        Matter.Bodies.rectangle(0, -250, 2 * this.width, 500, { isStatic: !0 }).vertices);
+        Matter.Bodies.rectangle(0, -1000, 2 * this.width, 500, { isStatic: !0 }).vertices);
       this.boundStart && (
         Matter.Body.setPosition(this.boundStart, { x: -250, y: this.height / 2 }),
         Matter.Body.setVertices(this.boundStart,
