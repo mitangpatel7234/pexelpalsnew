@@ -1,0 +1,21 @@
+# Strict pixora Whitelist
+RewriteEngine On
+
+# 1. Allow existing static assets
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_URI} \.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|mp4|webm|pdf)$ [NC]
+RewriteRule ^ - [L]
+
+# 2. Allow only core whitelisted pages
+# If the request is for an existing file that is NOT in our whitelist, send to 404
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_URI} !^/(index\.html|about\.html|service\.html|portfolio\.html|contact\.html|404\.html|portfolio-details-2-dark\.html)$ [NC]
+RewriteRule ^ /404.html [L,R=301]
+
+# 3. Handle non-existent paths (clean URL style support)
+# If it's not a file and not index/about/etc, send to index or 404
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ /404.html [L,R=301]
+
+ErrorDocument 404 /404.html
