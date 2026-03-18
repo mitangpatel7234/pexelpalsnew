@@ -16329,3 +16329,8 @@ spline-viewer::part(logo) {
 .px-capsule-modal .px-btn { background: #fff; color: #000; padding: 12px 25px; border-radius: 30px; font-weight: 500; text-transform: uppercase; font-size: 14px; }
 .px-capsule-modal .px-btn:hover { background: var(--tp-common-px-red); color: #fff; }
 
+@media only screen and (max-width: 767px) {
+  .bf-portfolio-area.pt-140 {
+    padding-top: 60px !important;
+  }
+}

@@ -587,7 +587,15 @@
 
 	let mm = gsap.matchMedia();
 
-	mm.add("(min-width: 1199px)", () => {
+	// Apply step card animation on ALL screen sizes
+	(function() {
+	// Ensure cards have enough bottom margin for scroll-pinning to work on mobile
+	document.querySelectorAll('.px-step-card').forEach(function(card) {
+		if (window.innerWidth < 1200) {
+			card.style.marginBottom = '250px';
+		}
+	});
+
 	// Common ScrollTrigger options
 	const baseOptions = {
 		scrub: 1,
@@ -598,7 +606,7 @@
 		markers: false,
 	};
 
-	// For px-step-item
+	// For px-step-item - pin the background video/item while cards scroll over it
 	document.querySelectorAll('.px-step-item').forEach((item, i) => {
 		gsap.to(item, {
 		scrollTrigger: {
@@ -609,7 +617,7 @@
 		});
 	});
 
-	// For px-step-card with left/right rotation
+	// For px-step-card with left/right rotation on scroll
 	document.querySelectorAll('.px-step-card').forEach((card, i) => {
 		let rotateValue = i % 2 === 0 ? -5 : 5;
 
@@ -624,7 +632,7 @@
 		}
 		});
 	});
-	});
+	}());
 
 	const $main_wrap = $('.px-offcanvas-2-area');
 	const $hamburger = $('#hamburger-open-btn');
@@ -726,10 +734,6 @@
 
 	// Portfolio Animation
 
-	// Get Device width
-	let device_width = window.innerWidth;
-
-	if (device_width > 767) {
 		const portfolioArea = document.querySelector(".bf-portfolio-sticky-area");
 		const portfolioText = document.querySelector(".bf-portfolio-text-sticky");
 
@@ -759,7 +763,6 @@
 			},
 			});
 		}
-	}
 
 	
 	// tp-vimeo-video-perspective
@@ -776,14 +779,6 @@
 		});
 
 		function updateTransform() {
-			if (window.innerWidth < 1024) {
-			$projects.each(function () {
-				const $inner = $(this).find(".project-item-inner");
-				$inner.css({ transform: "none", transition: "none" });
-				const $img = $inner.find(".bf-portfolio-post-thumbnail img");
-				$img.css({ transform: "none", transition: "none" });
-			});
-			} else {
 			const windowHeight = window.innerHeight;
 			$projects.each(function () {
 				const $project = $(this);
@@ -816,7 +811,6 @@
 				});
 				}
 			});
-			}
 		}
 
 		let ticking = false;
