@@ -12062,7 +12062,7 @@ input[type=color] {
   background-color: var(--tp-common-px-white);
 }
 .pixora-dark .px-about-3-bigtext {
-  color: var(--tp-common-px-white);
+  color: var(--tp-common-px-red);
 }
 .pixora-dark .px-about-3-content p {
   color: var(--tp-common-px-white);
@@ -12448,7 +12448,7 @@ input[type=color] {
   color: var(--tp-common-px-white);
 }
 .pixora-dark .px-service-6-slide-wrap::after {
-  background-image: linear-gradient(#1C1D20 10%, rgba(232, 233, 232, 0) 40% 60%, #1C1D20 90%);
+  background-image: linear-gradient(#0E0F11 10%, rgba(14, 15, 17, 0) 40% 60%, #0E0F11 90%);
 }
 .pixora-dark .px-service-6-text span {
   color: var(--tp-common-px-white);
@@ -12959,11 +12959,11 @@ input[type=color] {
   }
 }
 .bf-hero-3-spacing {
-  padding-top: 222px;
+  padding-top: 22px;
 }
 @media only screen and (min-width: 992px) and (max-width: 1199px), only screen and (min-width: 768px) and (max-width: 991px), only screen and (min-width: 576px) and (max-width: 767px), (max-width: 767px) {
   .bf-hero-3-spacing {
-    padding-top: 180px;
+    padding-top: 20px;
   }
 }
 .bf-hero-3-title {
