@@ -10162,11 +10162,11 @@ input[type=color] {
   }
 }
 .px-team-6-pt {
-  padding-top: 330px;
+  padding-top: 430px;
 }
 @media only screen and (min-width: 992px) and (max-width: 1199px), only screen and (min-width: 768px) and (max-width: 991px), (max-width: 767px) {
   .px-team-6-pt {
-    padding-top: 80px;
+    padding-top: 480px;
   }
 }
 
