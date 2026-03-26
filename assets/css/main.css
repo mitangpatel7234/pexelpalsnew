@@ -16299,6 +16299,85 @@ input[type=color] {
   transform: scale(1.1);
 }
 
+/* About Page - Cycling Title Animation */
+.px-cycle-title {
+    font-size: inherit;
+    line-height: inherit;
+}
+.px-cycle-wrap {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: middle;
+    line-height: 1;
+    height: 1em;
+    color: var(--tp-common-px-red, #e63329);
+}
+.px-cycle-slot {
+    display: inline-block;
+    transform: translateY(0);
+    opacity: 1;
+    line-height: 1;
+}
+
+/* About Page - GIF Image Sizing */
+.px-inner-about-1-style .row.align-items-stretch {
+    align-items: stretch;
+}
+.px-about-gif-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+    padding: 20px 0;
+}
+.px-about-gif-img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
+@media (max-width: 1199px) {
+    .px-about-gif-wrap {
+        min-height: 320px;
+        padding: 30px 0;
+    }
+}
+@media (max-width: 767px) {
+    .px-about-gif-wrap {
+        min-height: 260px;
+        padding: 20px 0;
+    }
+    .px-about-gif-img {
+        max-width: 80%;
+        margin: 0 auto;
+    }
+}
+
+/* About Page - Spline Banner */
+.px-spline-banner {
+    height: 800px;
+    position: relative;
+}
+.px-spline-logo {
+    position: absolute;
+    top: 24px;
+    left: 28px;
+    z-index: 10;
+    pointer-events: none;
+}
+.px-spline-logo img {
+    width: 90px;
+    height: auto;
+}
+@media (max-width: 767px) {
+    .px-spline-banner {
+        height: 320px;
+    }
+}
+
 /* Hide Spline Watermark Globally */
 .spline-watermark,
 #spline-watermark,
