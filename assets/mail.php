@@ -19,7 +19,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $email    = isset($_POST["email"]) ? filter_var(trim($_POST["email"]), FILTER_SANITIZE_EMAIL) : "";
 
     // Validation
-    if ( empty($name) OR empty($company) OR empty($budget) OR empty($message) OR empty($phone) OR empty($checkbox) OR !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (empty($name) OR empty($message) OR empty($phone) OR !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
         // Set a 400 (bad request) response code and exit.
 
@@ -33,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 
     // Recipient
-    $recipient = "youremail@gmail.com";
+    $recipient = "pexelpals@gmail.com";
 
     // HTML email content
     $email_content = "
@@ -50,7 +50,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <p><strong>Budget:</strong> {$budget}</p>
         <p><strong>Message:</strong><br>".nl2br($message)."</p>
         <hr>
-        <p style='font-size:12px;color:#999;'>This email was sent from Aqlova Pixora HTML template.</p>
+        <p style='font-size:12px;color:#999;'>This email was sent from PexelPals contact form.</p>
     </body>
     </html>
     ";
@@ -61,16 +61,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     try {
         //Server settings
         $mail->isSMTP();
-        $mail->Host       = 'smtp.yourhosting.com';  // Your hosting SMTP server (example: smtp.yourhosting.com)
+        $mail->Host       = 'smtp.gmail.com';  // Your hosting SMTP server (example: smtp.yourhosting.com)
         $mail->SMTPAuth   = true;
-        $mail->Username   = 'yourname@yourdomain.com'; // Your email address (must be from hosting server)
+        $mail->Username   = 'pexelpals@gmail.com'; // Your email address (must be from hosting server)
         $mail->Password   = 'your_email_password_here'; // Your email password ( Replace with your real email password)
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
         $mail->Port = 465; // SMTP Port (465 for SSL, 587 for TLS)
 
 
         //Recipients
-        $mail->setFrom('yourname@yourdomain.com', 'Your Website Contact Form'); // "From" address (Sender email & name shown in inbox)
+        $mail->setFrom('pexelpals@gmail.com', 'PexelPals Contact Form'); // "From" address (Sender email & name shown in inbox)
         $mail->addAddress($recipient); // Admin inbox
         $mail->addReplyTo($email, $name); // User reply
 
@@ -78,7 +78,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         // Content
         $mail->isHTML(true);
-        $mail->Subject = "New contact from $name - $budget";
+        $mail->Subject = "New Inquiry from $name - PexelPals Website";
         $mail->Body    = $email_content;
         $mail->AltBody = strip_tags($email_content);
 
