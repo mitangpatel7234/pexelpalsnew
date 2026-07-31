@@ -2,10 +2,30 @@
 
 	var gl;
 	var $window = $(window); // There is only one window, so why not cache the jQuery-wrapped window?
+	var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	
 	String.prototype.endsWith = function(suffix) {
 		return this.indexOf(suffix, this.length - suffix.length) !== -1;
 	}; // Stupid Chrome
+
+	function rafThrottle(fn) {
+		var scheduled = false;
+		var lastArgs;
+		var lastContext;
+
+		return function() {
+			lastArgs = arguments;
+			lastContext = this;
+
+			if (scheduled) return;
+
+			scheduled = true;
+			requestAnimationFrame(function() {
+				scheduled = false;
+				fn.apply(lastContext, lastArgs);
+			});
+		};
+	}
 	
 	function hasWebGLSupport() {
 		var canvas = document.createElement('canvas');
@@ -76,6 +96,12 @@
 		this.textureDelta = new Float32Array([1 / this.resolution, 1 / this.resolution]);
 		
 		this.perturbance = options.perturbance;
+		this.running = !prefersReducedMotion.matches;
+		this.visible = true;
+		this.needsBoundariesUpdate = true;
+		this.isFixedBackground = false;
+		this.cachedBackgroundPosition = ['center', 'center'];
+		this.elementOffset = this.$el.offset() || { left: 0, top: 0 };
 		
 		var canvas = document.createElement('canvas');
 		canvas.width = this.$el.outerWidth();
@@ -90,15 +116,38 @@
 		gl.getExtension('OES_texture_float_linear');
 		
 		// Init events
-		$(window).on('resize', function() {
-			if (that.$el.outerWidth() != that.canvas.width || that.$el.outerHeight() != that.canvas.height) {
-				canvas.width = that.$el.outerWidth();
-				canvas.height = that.$el.outerHeight();
+		this.onResize = function() {
+			var width = that.$el.outerWidth();
+			var height = that.$el.outerHeight();
+			if (width != that.canvas.width || height != that.canvas.height) {
+				canvas.width = width;
+				canvas.height = height;
 			}
-		});
-		this.$el.on('mousemove', $.proxy(this.mousemove, this));
-		this.$el.on('mousemoverel', $.proxy(this.mousemove, this));
-		this.$el.on('mousedown', $.proxy(this.mousedown, this));
+			that.elementOffset = that.$el.offset() || { left: 0, top: 0 };
+			that.cacheBackgroundStyles();
+			that.markBoundariesDirty();
+		};
+		this.onScroll = function() {
+			that.elementOffset = that.$el.offset() || { left: 0, top: 0 };
+			if (that.isFixedBackground) {
+				that.markBoundariesDirty();
+			}
+		};
+		this.onVisibilityChange = function() {
+			that.running = !document.hidden && that.visible && !prefersReducedMotion.matches;
+		};
+		this.handleMouseMove = rafThrottle($.proxy(this.mousemove, this));
+		this.handleRelativeMouseMove = rafThrottle($.proxy(this.mousemove, this));
+		this.handleMouseDown = $.proxy(this.mousedown, this);
+		this.$resizeTarget = $window;
+		this.$resizeTarget.on('resize', this.onResize);
+		$window.on('scroll', this.onScroll);
+		document.addEventListener('visibilitychange', this.onVisibilityChange);
+		this.$el.on('mousemove', this.handleMouseMove);
+		this.$el.on('mousemoverel', this.handleRelativeMouseMove);
+		this.$el.on('mousedown', this.handleMouseDown);
+		this.cacheBackgroundStyles();
+		this.setupVisibilityObserver();
 		
 		// Init textures
 
@@ -180,7 +229,9 @@
 		
 		// Init animation
 		function step() {
-			that.update();
+			if (that.running) {
+				that.update();
+			}
 			requestAnimationFrame(step);
 		}
 		
@@ -193,6 +244,33 @@
 	};
 	
 	Ripples.prototype = {
+		setupVisibilityObserver: function() {
+			var that = this;
+			if (!('IntersectionObserver' in window)) return;
+
+			this.visibilityObserver = new IntersectionObserver(function(entries) {
+				var entry = entries[0];
+				if (!entry) return;
+				that.visible = entry.isIntersecting;
+				that.running = !document.hidden && that.visible && !prefersReducedMotion.matches;
+			}, {
+				threshold: 0.01
+			});
+
+			this.visibilityObserver.observe(this.$el[0]);
+		},
+
+		cacheBackgroundStyles: function() {
+			this.cachedBackgroundSize = this.$el.css('background-size');
+			this.cachedBackgroundAttachment = this.$el.css('background-attachment');
+			this.cachedBackgroundPosition = this.$el.css('background-position').split(' ');
+			this.isFixedBackground = this.cachedBackgroundAttachment == 'fixed';
+		},
+
+		markBoundariesDirty: function() {
+			this.needsBoundariesUpdate = true;
+		},
+
 		update: function() {
 			gl = this.context;
 			
@@ -227,7 +305,10 @@
 		},
 
 		updateTextures: function() {
-			this.computeTextureBoundaries();
+			if (this.needsBoundariesUpdate) {
+				this.computeTextureBoundaries();
+				this.needsBoundariesUpdate = false;
+			}
 			
 			gl.viewport(0, 0, this.resolution, this.resolution);
 			
@@ -243,9 +324,9 @@
 		},
 		
 		computeTextureBoundaries: function() {
-			var backgroundSize = this.$el.css('background-size');
-			var backgroundAttachment = this.$el.css('background-attachment');
-			var backgroundPosition = this.$el.css('background-position').split(' ');
+			var backgroundSize = this.cachedBackgroundSize;
+			var backgroundAttachment = this.cachedBackgroundAttachment;
+			var backgroundPosition = this.cachedBackgroundPosition;
 
 			// Here the 'window' is the element which the background adapts to 
 			// (either the chrome window or some element, depending on attachment)
@@ -253,6 +334,9 @@
 			var winOffset = parElement.offset() || {left: pageXOffset, top: pageYOffset};
 			var winWidth = parElement.outerWidth();
 			var winHeight = parElement.outerHeight();
+			var elementOffset = this.elementOffset;
+			var elementWidth = this.canvas.width;
+			var elementHeight = this.canvas.height;
 
 			// TODO: background-clip
 			if (backgroundSize == 'cover') {
@@ -305,22 +389,20 @@
 				backgroundY = parseFloat(backgroundY);
 			}
 
-			var elementOffset = this.$el.offset();
-			
 			this.renderProgram.uniforms.topLeft = new Float32Array([
 				(elementOffset.left - backgroundX) / backgroundWidth,
 				(elementOffset.top - backgroundY) / backgroundHeight
 			]);
 			this.renderProgram.uniforms.bottomRight = new Float32Array([
-				this.renderProgram.uniforms.topLeft[0] + this.$el.outerWidth() / backgroundWidth,
-				this.renderProgram.uniforms.topLeft[1] + this.$el.outerHeight() / backgroundHeight
+				this.renderProgram.uniforms.topLeft[0] + elementWidth / backgroundWidth,
+				this.renderProgram.uniforms.topLeft[1] + elementHeight / backgroundHeight
 			]);
 			
-			var maxSide = Math.max(this.canvas.width, this.canvas.height);
+			var maxSide = Math.max(elementWidth, elementHeight);
 			
 			this.renderProgram.uniforms.containerRatio = new Float32Array([
-				this.canvas.width / maxSide,
-				this.canvas.height / maxSide
+				elementWidth / maxSide,
+				elementHeight / maxSide
 			]);
 		},
 		
@@ -442,15 +524,13 @@
 		},
 		
 		dropAtMouse: function(e, radius, strength) {
-			var that = this;
-			
 			gl = this.context;
 			
-			e.offsetX = e.offsetX || (e.pageX - this.$el.offset().left);
-			e.offsetY = e.offsetY || (e.pageY - this.$el.offset().top);
+			e.offsetX = e.offsetX || (e.pageX - this.elementOffset.left);
+			e.offsetY = e.offsetY || (e.pageY - this.elementOffset.top);
 
-			var elWidth = this.$el.outerWidth();
-			var elHeight = this.$el.outerHeight();
+			var elWidth = this.canvas.width;
+			var elHeight = this.canvas.height;
 			var longestSide = Math.max(elWidth, elHeight);
 			
 			var dropPosition = new Float32Array([
@@ -487,6 +567,19 @@
 		mousedown: function(e) {
 			this.dropAtMouse(e, 0.09, 0.14);
 		},
+
+		destroy: function() {
+			this.running = false;
+			this.$resizeTarget.off('resize', this.onResize);
+			$window.off('scroll', this.onScroll);
+			this.$el.off('mousemove', this.handleMouseMove);
+			this.$el.off('mousemoverel', this.handleRelativeMouseMove);
+			this.$el.off('mousedown', this.handleMouseDown);
+			document.removeEventListener('visibilitychange', this.onVisibilityChange);
+			if (this.visibilityObserver) {
+				this.visibilityObserver.disconnect();
+			}
+		}
 	};
 
 	// RIPPLES PLUGIN DEFINITION

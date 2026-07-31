@@ -6,6 +6,24 @@
 	"use strict";
 
 	var windowOn = $(window);
+	const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const rafThrottle = (callback) => {
+		let scheduled = false;
+		let lastArgs;
+
+		return function () {
+			lastArgs = arguments;
+			if (scheduled) {
+				return;
+			}
+
+			scheduled = true;
+			window.requestAnimationFrame(() => {
+				scheduled = false;
+				callback.apply(this, lastArgs);
+			});
+		};
+	};
 
 
 	// PreLoader Js//
@@ -162,14 +180,12 @@
 	function back_to_top() {
 	var btn = $('#back_to_top');
 	var btn_wrapper = $('.back-to-top-wrapper');
+	const toggleBackToTop = rafThrottle(function () {
+		btn_wrapper.toggleClass('back-to-top-btn-show', window.scrollY > 300);
+	});
 
-		windowOn.scroll(function () {
-			if (windowOn.scrollTop() > 300) {
-				btn_wrapper.addClass('back-to-top-btn-show');
-			} else {
-				btn_wrapper.removeClass('back-to-top-btn-show');
-			}
-		});
+		window.addEventListener('scroll', toggleBackToTop, { passive: true });
+		toggleBackToTop();
 
 		btn.on('click', function (e) {
 			e.preventDefault();
@@ -206,7 +222,7 @@
 	// scroll wrapper //
 	let tl = gsap.timeline();
 	gsap.registerPlugin(ScrollTrigger, ScrollSmoother, ScrollToPlugin);
-	if ($('#smooth-wrapper').length && $('#smooth-content').length) {
+	if ($('#smooth-wrapper').length && $('#smooth-content').length && !prefersReducedMotion.matches) {
 		ScrollSmoother.create({
 			smooth: 1.35,
 			effects: true,
@@ -246,19 +262,38 @@
 	// hover reveal for image
 	const hoverItem = document.querySelectorAll(".hover-reveal-item");
 
-	function moveImage(e, hoverItem) {
-		const item = hoverItem.getBoundingClientRect();
-		const x = e.clientX - item.x;
-		const y = e.clientY - item.y;
-		if (hoverItem.children[1]) {
-			hoverItem.children[1].style.transform = `translate(${x}px, ${y}px)`;
+	hoverItem.forEach((item) => {
+		const reveal = item.children[1];
+		if (!reveal) {
+			return;
 		}
-	}
 
-	hoverItem.forEach((item, i) => {
-		item.addEventListener("mousemove", (e) => {
-			setInterval(moveImage(e, item), 100);
-		});
+		let bounds = null;
+		let pointerX = 0;
+		let pointerY = 0;
+		let frameId = null;
+
+		const updateBounds = () => {
+			bounds = item.getBoundingClientRect();
+		};
+
+		const render = () => {
+			frameId = null;
+			if (!bounds) {
+				updateBounds();
+			}
+			reveal.style.transform = `translate(${pointerX - bounds.left}px, ${pointerY - bounds.top}px)`;
+		};
+
+		item.addEventListener("mouseenter", updateBounds, { passive: true });
+		item.addEventListener("mousemove", (event) => {
+			pointerX = event.clientX;
+			pointerY = event.clientY;
+			if (!frameId) {
+				frameId = window.requestAnimationFrame(render);
+			}
+		}, { passive: true });
+		window.addEventListener("resize", updateBounds, { passive: true });
 	});
 
 
@@ -417,6 +452,8 @@
 	if (imageWrapper && imageSlider && projects.length) {
 		const projectCount = imageSlider.children.length;
 		const movePercent = 100 / projectCount;
+		const setWrapperX = gsap.quickTo(imageWrapper, "x", { duration: 0.3, ease: "power3.out" });
+		const setWrapperY = gsap.quickTo(imageWrapper, "y", { duration: 0.3, ease: "power3.out" });
 
 		// Hover events for project items
 		projects.forEach((el) => {
@@ -430,10 +467,12 @@
 
 			el.addEventListener("mousemove", () => {
 				const indexNumber = el.dataset.indexNumber;
+				gsap.killTweensOf(imageSlider);
 				gsap.to(imageSlider, {
 					y: -(movePercent * indexNumber) + "%",
 					duration: 0.6,
 					ease: "power2.out",
+					overwrite: true
 				});
 			});
 		});
@@ -442,19 +481,27 @@
 		// Cursor-follow + ghost trail
 		const wrap = document.querySelector(".px-project-6-wrap");
 		if (wrap) {
-			wrap.addEventListener("mousemove", (e) => {
-				const rect = wrap.getBoundingClientRect();
-				const x = e.clientX - rect.left;
-				const y = e.clientY - rect.top;
+			let wrapRect = null;
+			let lastGhostTime = 0;
 
-				// Clone for ghost effect
+			const updateWrapRect = () => {
+				wrapRect = wrap.getBoundingClientRect();
+			};
+
+			const spawnGhost = (x, y) => {
+				const now = performance.now();
+				if (now - lastGhostTime < 90) {
+					return;
+				}
+				lastGhostTime = now;
+
 				const clone = imageWrapper.cloneNode(true);
 				clone.style.position = "absolute";
 				clone.style.pointerEvents = "none";
 				clone.style.opacity = "0.4";
 				clone.style.top = 0;
 				clone.style.left = 0;
-				clone.style.transform = `translate(-50%, -50%)`;
+				clone.style.transform = "translate(-50%, -50%)";
 				wrap.appendChild(clone);
 
 				gsap.set(clone, { x, y, scale: 0.9 });
@@ -465,13 +512,23 @@
 					ease: "power2.out",
 					onComplete: () => clone.remove()
 				});
-				gsap.to(imageWrapper, {
-					x,
-					y,
-					duration: 0.3,
-					ease: "power3.out"
-				});
-			});
+			};
+
+			updateWrapRect();
+			wrap.addEventListener("mouseenter", updateWrapRect, { passive: true });
+			window.addEventListener("resize", updateWrapRect, { passive: true });
+			wrap.addEventListener("mousemove", rafThrottle((event) => {
+				if (!wrapRect) {
+					updateWrapRect();
+				}
+
+				const x = event.clientX - wrapRect.left;
+				const y = event.clientY - wrapRect.top;
+
+				spawnGhost(x, y);
+				setWrapperX(x);
+				setWrapperY(y);
+			}), { passive: true });
 		}
 	}
 
@@ -484,6 +541,7 @@
 
 
 	imagesLoaded(".ripple-image img", { background: true }, () => {
+		const shouldEnableRipples = !prefersReducedMotion.matches && window.innerWidth >= 992;
 
 		$(".ripple-image").each(function () {
 			var $container = $(this);
@@ -496,11 +554,13 @@
 				"background-position": "center center"
 			});
 
-			$container.ripples({
-				resolution: 400,
-				perturbance: 0.03,
-				imageUrl: imgURL
-			});
+			if (shouldEnableRipples) {
+				$container.ripples({
+					resolution: window.innerWidth >= 1440 ? 256 : 192,
+					perturbance: 0.03,
+					imageUrl: imgURL
+				});
+			}
 
 			$img.hide();
 		});
@@ -582,7 +642,7 @@
 		});
 	}
 	handleDataSpeedAttr();
-	window.addEventListener("resize", handleDataSpeedAttr);
+	window.addEventListener("resize", tpDebounce(handleDataSpeedAttr, 120), { passive: true });
 
 
 	let mm = gsap.matchMedia();
@@ -653,6 +713,7 @@
 
 
 	if ($('.header-fixed').length > 0) {
+		const header = document.querySelector(".header-fixed");
 		gsap.timeline({
 			scrollTrigger: {
 				trigger: ".header-fixed",
@@ -660,9 +721,6 @@
 				end: "bottom top",
 				scrub: 1,
 				onUpdate: (self) => {
-				const img = document.querySelector(".px-header-logo-anim");
-				const header = document.querySelector(".header-fixed");
-
 				const currentWidth = 100 - (89 * self.progress); 
 
 				if (currentWidth <= 11.5) {
@@ -722,7 +780,7 @@
 			start: "clamp(top center)",
 			end: "clamp(bottom center)",
 			scrub: true,
-			markers: true,
+			markers: false,
 		},
 		});
 	});
@@ -814,18 +872,22 @@
 		}
 
 		let ticking = false;
+		const scheduleTransformUpdate = () => {
+			if (ticking) {
+				return;
+			}
 
-		updateTransform();
-
-		$(window).on("scroll resize", function () {
-			if (!ticking) {
+			ticking = true;
 			window.requestAnimationFrame(() => {
 				updateTransform();
 				ticking = false;
 			});
-			ticking = true;
-			}
-		});
+		};
+
+		updateTransform();
+
+		window.addEventListener("scroll", scheduleTransformUpdate, { passive: true });
+		window.addEventListener("resize", scheduleTransformUpdate, { passive: true });
 	});
 
 
@@ -912,29 +974,35 @@
 	if (all_btn.length && all_btn_circle.length) {
 		all_btn.forEach((btn, i) => {
 			const circle = all_btn_circle[i];
+			const moveX = gsap.quickTo(circle, "x", { duration: 0.5, ease: "power2.out" });
+			const moveY = gsap.quickTo(circle, "y", { duration: 0.5, ease: "power2.out" });
+			let rect = null;
 
-			// Mouse move = parallax effect
-			$(btn).on("mousemove", function (e) {
-			const $this = $(this);
-			const relX = e.pageX - $this.offset().left;
-			const relY = e.pageY - $this.offset().top;
-				gsap.to(circle, {
-					duration: 0.5,
-					x: ((relX - $this.width() / 2) / $this.width()) * 80,
-					y: ((relY - $this.height() / 2) / $this.height()) * 80,
-					ease: "power2.out",
-				});
-			});
+			const updateRect = () => {
+				rect = btn.getBoundingClientRect();
+			};
 
-			// Mouse leave = reset effect
-			$(btn).on("mouseleave", function () {
-				gsap.to(circle, {
-					duration: 0.5,
-					x: 0,
-					y: 0,
-					ease: "power2.out",
-				});
-			});
+			btn.addEventListener("mouseenter", updateRect, { passive: true });
+			window.addEventListener("resize", updateRect, { passive: true });
+
+			btn.addEventListener("mousemove", rafThrottle(function (event) {
+				if (!rect) {
+					updateRect();
+				}
+
+				const relX = event.clientX - rect.left;
+				const relY = event.clientY - rect.top;
+				const offsetX = ((relX - rect.width / 2) / rect.width) * 80;
+				const offsetY = ((relY - rect.height / 2) / rect.height) * 80;
+
+				moveX(offsetX);
+				moveY(offsetY);
+			}), { passive: true });
+
+			btn.addEventListener("mouseleave", function () {
+				moveX(0);
+				moveY(0);
+			}, { passive: true });
 		});
 	}
 
