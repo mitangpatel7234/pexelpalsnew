@@ -35,12 +35,10 @@
 		let t = 0;
 		(function updateCount() {
 			if (t < 100) {
-				let increment = Math.floor(Math.random() * 10) + 1;
-				t = Math.min(t + increment, 100);
+				t = Math.min(t + 16, 100);
 				countText.textContent = t;
 				countBdr.style.width = t + "%";
-				let delay = Math.floor(Math.random() * 120) + 25;
-				setTimeout(updateCount, delay);
+				setTimeout(updateCount, 24);
 			} else {
 				hideLoader();
 			}
@@ -48,29 +46,32 @@
 	}
 
 	function hideLoader() {
+		const loaderEl = document.getElementById("loader");
+		if (loaderEl) {
+			loaderEl.style.pointerEvents = "none";
+		}
+
 		gsap.to(".loader__count", {
-			duration: 0.8,
+			duration: 0.35,
 			ease: "power2.in",
-			y: "100%",
-			delay: 0.5
+			y: "100%"
 		});
 
 		gsap.to(".loader__wrapper", {
-			duration: 0.8,
-			ease: "power4.in",
+			duration: 0.45,
+			ease: "power3.inOut",
 			y: "-100%",
-			delay: 0.7
+			delay: 0.08,
+			onComplete: () => {
+				if (loaderEl) {
+					loaderEl.classList.add("loaded");
+				}
+			}
 		});
-
-		setTimeout(() => {
-			document.getElementById("loader").classList.add("loaded");
-		}, 1600);
 	}
 
 	if ($('.count__text').length) {
-		imagesLoaded(content, { background: true }, () => {
-			startLoader();
-		});
+		startLoader();
 	}
 
 
@@ -219,39 +220,35 @@
 		$(".body-overlay").removeClass("opened");
 	});
 
-	// scroll wrapper //
+	// scroll wrapper (native hardware scrolling + ScrollTrigger) //
 	let tl = gsap.timeline();
-	gsap.registerPlugin(ScrollTrigger, ScrollSmoother, ScrollToPlugin);
-	if ($('#smooth-wrapper').length && $('#smooth-content').length && !prefersReducedMotion.matches) {
-		ScrollSmoother.create({
-			smooth: 1.35,
-			effects: true,
-			smoothTouch: 0.15,
-			ignoreMobileResize: true,
-		});
-	}
+	gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+	ScrollTrigger.config({ ignoreMobileResize: true });
 
 	////fade-class-active
 	if ($(".px-fade-anim").length > 0) {
 		gsap.utils.toArray(".px-fade-anim").forEach((item) => {
-			let tp_fade_offset = item.getAttribute("data-fade-offset") || 40,
-				tp_duration_value = item.getAttribute("data-duration") || 0.75,
+			let tp_fade_offset = parseFloat(item.getAttribute("data-fade-offset")) || 32,
+				tp_duration_value = parseFloat(item.getAttribute("data-duration")) || 0.6,
 				tp_fade_direction = item.getAttribute("data-fade-from") || "bottom",
 				tp_onscroll_value = item.getAttribute("data-on-scroll") || 1,
-				tp_delay_value = item.getAttribute("data-delay") || 0.15,
+				tp_delay_value = Math.min(parseFloat(item.getAttribute("data-delay")) || 0.1, 0.35),
 				tp_ease_value = item.getAttribute("data-ease") || "power2.out",
 				tp_anim_setting = {
 					opacity: 0,
 					ease: tp_ease_value,
 					duration: tp_duration_value,
 					delay: tp_delay_value,
+					force3D: true,
 					x: (tp_fade_direction == "left" ? -tp_fade_offset : (tp_fade_direction == "right" ? tp_fade_offset : 0)),
 					y: (tp_fade_direction == "top" ? -tp_fade_offset : (tp_fade_direction == "bottom" ? tp_fade_offset : 0)),
 				};
 			if (tp_onscroll_value == 1) {
 				tp_anim_setting.scrollTrigger = {
 					trigger: item,
-					start: 'top 85%',
+					start: 'top 90%',
+					once: true,
+					fastScrollEnd: true,
 				};
 			}
 			gsap.from(item, tp_anim_setting);
@@ -375,7 +372,7 @@
 
 	//  portfolio panel //
 	gsap.matchMedia().add("(min-width: 1199px)", () => {
-		gsap.utils.toArray(['.hero-skew-anim', '.service-skew-anim']).forEach(section => {
+		gsap.utils.toArray(['.service-skew-anim']).forEach(section => {
 			gsap.set(section, {
 				willChange: "transform",
 				opacity: 1,
@@ -383,11 +380,11 @@
 				ease: "none",
 			});
 			gsap.to(section, {
-				y: 180,
-				scale: 0.95,
-				rotateX: -50,
+				y: 120,
+				scale: 0.96,
 				transformOrigin: "center top",
 				ease: "none",
+				force3D: true,
 				scrollTrigger: {
 					trigger: section,
 					start: "top top",
@@ -540,32 +537,8 @@
 	});
 
 
-	imagesLoaded(".ripple-image img", { background: true }, () => {
-		const shouldEnableRipples = !prefersReducedMotion.matches && window.innerWidth >= 992;
-
-		$(".ripple-image").each(function () {
-			var $container = $(this);
-			var $img = $container.find("img").first();
-			var imgURL = $img.attr("src");
-
-			$container.css({
-				"background-image": "url(" + imgURL + ")",
-				"background-size": "cover",
-				"background-position": "center center"
-			});
-
-			if (shouldEnableRipples) {
-				$container.ripples({
-					resolution: window.innerWidth >= 1440 ? 256 : 192,
-					perturbance: 0.03,
-					imageUrl: imgURL
-				});
-			}
-
-			$img.hide();
-		});
-
-	});
+	// Ensure ripple-image containers show their crisp images cleanly without heavy WebGL loops
+	$(".ripple-image img").show();
 
 	// tp-text-effect //
 	class TextEffect {
@@ -575,40 +548,37 @@
 			this.init();
 		}
 
-		getScrollTrigger(el, defaults) {
-			return {
-				trigger: el,
-				start: el.dataset.start || defaults.start,
-				end: el.dataset.end || defaults.end,
-				scrub: el.dataset.scrub === "true" ? true : defaults.scrub,
-				pin: el.dataset.pin === "true" ? true : defaults.pin
-			};
-		}
-
 		applyEffect28(el) {
 			const result = Splitting({ target: el, by: "chars" })[0];
 			if (!result?.chars) return;
 
 			const chars = result.chars;
-			const half = Math.ceil(chars.length / 2);
-			const tp = parseFloat(el.dataset.onScroll) || 1;
+			if (prefersReducedMotion.matches) {
+				gsap.set(chars, { opacity: 1, y: 0, scale: 1 });
+				return;
+			}
 
-			chars.forEach((char, i) => {
-				const pos = i < half ? i : half - Math.abs(Math.floor(chars.length / 2) - i) - 1;
-				gsap.fromTo(char,
-					{
-						transformOrigin: "50% 100%", scale: 0.5,
-						y: gsap.utils.mapRange(0, half, 0, 60, pos) * tp,
-						rotation: (i < half ? gsap.utils.mapRange(0, half, -4, 0, pos)
-							: gsap.utils.mapRange(0, half, 0, 4, pos)) * tp,
-						filter: "blur(12px) opacity(0)"
-					},
-					{
-						ease: "power2.inOut", y: 0, rotation: 0, scale: 1, filter: "blur(0px) opacity(1)",
-						scrollTrigger: this.getScrollTrigger(el, { start: "top bottom+=40%", end: "top top+=15%", scrub: true, pin: false }),
-						stagger: { amount: 0.15, from: "center" }
-					});
-			});
+			gsap.fromTo(chars,
+				{
+					transformOrigin: "50% 100%",
+					y: 26,
+					opacity: 0,
+					force3D: true
+				},
+				{
+					y: 0,
+					opacity: 1,
+					duration: 0.55,
+					ease: "power3.out",
+					force3D: true,
+					stagger: { amount: 0.18, from: "center" },
+					scrollTrigger: {
+						trigger: el,
+						start: "top 90%",
+						once: true,
+						fastScrollEnd: true
+					}
+				});
 		}
 
 		init() {
@@ -658,11 +628,13 @@
 
 	// Common ScrollTrigger options
 	const baseOptions = {
-		scrub: 1,
+		scrub: 0.25,
 		start: 'top 0%',
 		end: 'bottom 80%',
 		endTrigger: '.px-step-area',
 		pinSpacing: false,
+		anticipatePin: 1,
+		fastScrollEnd: true,
 		markers: false,
 	};
 
@@ -683,6 +655,7 @@
 
 		gsap.to(card, {
 		rotate: rotateValue,
+		force3D: true,
 		scrollTrigger: {
 			trigger: card,
 			pin: card,
@@ -714,26 +687,24 @@
 
 	if ($('.header-fixed').length > 0) {
 		const header = document.querySelector(".header-fixed");
+		const animLogo = document.querySelector(".px-header-logo-anim");
+		if (animLogo) {
+			gsap.set(animLogo, { width: "70%", maxWidth: "480px" });
+		}
 		gsap.timeline({
 			scrollTrigger: {
-				trigger: ".header-fixed",
+				trigger: document.body,
 				start: "top top",
-				end: "bottom top",
-				scrub: 1,
+				end: "180px top",
+				scrub: true,
 				onUpdate: (self) => {
-				const currentWidth = 100 - (89 * self.progress); 
-
-				if (currentWidth <= 11.5) {
-					header.classList.add("sticky-bg");
-				} else {
-					header.classList.remove("sticky-bg");
-				}
+					header.classList.toggle("sticky-bg", self.progress >= 0.85);
 				}
 			}
 		})
 		.fromTo(".px-header-logo-anim",
-			{ width: "70%" }, 
-			{ width: "95px", ease: "power2.out" }
+			{ width: "480px" },
+			{ width: "95px", ease: "none" }
 		);
 	}
 
@@ -839,34 +810,31 @@
 		function updateTransform() {
 			const windowHeight = window.innerHeight;
 			$projects.each(function () {
-				const $project = $(this);
-				const $inner = $project.find(".project-item-inner");
+				const rect = this.getBoundingClientRect();
+				if (rect.bottom < -120 || rect.top > windowHeight + 120) return;
 
+				const $inner = $(this).find(".project-item-inner");
 				if ($inner.length === 0) return;
 
-				const rect = this.getBoundingClientRect();
 				let percent = (rect.top + rect.height / 2 - windowHeight / 2) / (windowHeight / 2);
 				percent = Math.max(-1, Math.min(percent, 1));
 
-				const rotateX = 30 * -percent + 0.756;
-				const scale = (0.996976 - 0.105 * Math.abs(percent)).toFixed(6);
+				const rotateX = 24 * -percent;
+				const scale = (0.996 - 0.08 * Math.abs(percent)).toFixed(5);
 
 				$inner.css({
-				transform: `rotateX(${rotateX.toFixed(3)}deg) scale3d(${scale}, ${scale}, 1)`,
-				transition:
-					"transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.6s cubic-bezier(0.25, 1, 0.5, 1)",
-				"transform-style": "preserve-3d",
-				"will-change": "transform, opacity",
+					transform: `rotateX(${rotateX.toFixed(2)}deg) scale3d(${scale}, ${scale}, 1)`,
+					"transform-style": "preserve-3d",
+					"will-change": "transform"
 				});
 
 				const $img = $inner.find(".bf-portfolio-post-thumbnail img");
 				if ($img.length) {
-				const translateY = 20 * percent;
-				$img.css({
-					transform: `translateY(${translateY.toFixed(2)}px)`,
-					transition: "transform 0.6s cubic-bezier(0.25, 1, 0.5, 1)",
-					"will-change": "transform",
-				});
+					const translateY = 16 * percent;
+					$img.css({
+						transform: `translateY(${translateY.toFixed(2)}px)`,
+						"will-change": "transform"
+					});
 				}
 			});
 		}

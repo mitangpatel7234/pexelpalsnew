@@ -61,35 +61,9 @@
 		},
 	});
 
-	////brand-slider
-	let tp_text_7_slide = new Swiper(".px-text-7-active", {
-		loop: true,
-		freemode: true,
-		slidesPerView: 'auto',
-		spaceBetween: 0,
-		centeredSlides: true,
-		allowTouchMove: false,
-		speed: 20000,
-		autoplay: {
-		  delay: 1,
-		  disableOnInteraction: true,
-		},
-	});
+	////brand-slider (px-text-7-active uses CSS marquee animation in main.css)
 
-	////brand-slider
-	let tp_text_slide_2 = new Swiper(".px-text-slider-active-2", {
-		loop: true,
-		freemode: true,
-		slidesPerView: 'auto',
-		spaceBetween: 40,
-		centeredSlides: true,
-		allowTouchMove: false,
-		speed: 8000,
-		autoplay: {
-		  delay: 1,
-		  disableOnInteraction: true,
-		},
-	});
+	////brand-slider (px-text-slider-active-2 uses CSS marquee animation in main.css)
 
 	////brand-slider
 	let tp_gallery_active = new Swiper(".px-gallery-active", {
@@ -215,11 +189,18 @@
 		slidesPerView: 3,
 		loop: true,
 		autoplay: {
-			delay: 1000,
+			delay: 1200,
 			reverseDirection: false,
 			disableOnInteraction: false,
 		},
-	})
+	});
+	if (document.fonts && document.fonts.ready) {
+		document.fonts.ready.then(function () {
+			if (tp_service_6 && typeof tp_service_6.update === 'function') {
+				tp_service_6.update();
+			}
+		});
+	}
 
 	//hero-slider-active
 	var slider = new Swiper ('.px-hero-2-top-active', {

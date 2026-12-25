@@ -195,10 +195,10 @@
 
     createWorld() {
       this.engine = Matter.Engine.create({
-        enableSleeping: true,
-        positionIterations: 4,
-        velocityIterations: 3,
-        constraintIterations: 1
+        enableSleeping: false,
+        positionIterations: 8,
+        velocityIterations: 6,
+        constraintIterations: 2
       });
       this.runner = Matter.Runner.create();
       this.engine.gravity.y = this.reduceMotion.matches ? 0.5 : 0.8;
@@ -304,28 +304,43 @@
 
       this.boundStart = Matter.Bodies.rectangle(-250, this.halfHeight, 500, wallHeight, { isStatic: true });
       this.boundEnd = Matter.Bodies.rectangle(this.width + 250, this.halfHeight, 500, wallHeight, { isStatic: true });
-      this.boundBottom = Matter.Bodies.rectangle(0, this.height + 250, 2 * this.width, 500, { isStatic: true });
+      this.boundBottom = Matter.Bodies.rectangle(this.width / 2, this.height + 250, 2 * this.width, 500, { isStatic: true });
 
       Matter.Composite.add(this.engine.world, [this.boundBottom, this.boundStart, this.boundEnd]);
     }
 
     createBodies() {
+      const count = this.DOM.throwables.length;
       this.bodyViews = this.DOM.throwables.map((throwable, index) => {
-        const capsule = throwable.querySelector("span");
+        const capsule = throwable.querySelector("span") || throwable;
         const rect = throwable.getBoundingClientRect();
-        const width = rect.width;
-        const height = rect.height;
-        const radius = this.options.roundness === "sharp" ? 0 : height / 2;
-        const angle = gsap.utils.random(-0.2 * Math.PI, 0.2 * Math.PI);
-        const x = gsap.utils.random(width / 2, this.width - width / 2);
-        const y = -width - (index * height + 10);
-        const body = Matter.Bodies.rectangle(x, y, width, height, {
-          chamfer: { radius },
+        const width = Math.max(rect.width, 40);
+        const height = Math.max(rect.height, 40);
+        const brRaw = window.getComputedStyle(capsule).borderTopLeftRadius || window.getComputedStyle(capsule).borderRadius || "";
+        const isCircle = Math.abs(width - height) <= 4 && (brRaw.includes("%") ? parseFloat(brRaw) >= 50 : parseFloat(brRaw) >= Math.min(width, height) / 2 || this.options.roundness === "circle");
+        const radius = isCircle ? Math.min(width, height) / 2 : (this.options.roundness === "sharp" ? 0 : height / 2);
+        const angle = gsap.utils.random(-0.15 * Math.PI, 0.15 * Math.PI);
+        const minX = width / 2 + 12;
+        const maxX = Math.max(minX + 1, this.width - width / 2 - 12);
+        const laneStep = count > 1 ? (maxX - minX) / count : 0;
+        const laneBase = minX + laneStep * ((index * 3) % count);
+        const x = gsap.utils.clamp(minX, maxX, laneBase + gsap.utils.random(0, Math.max(10, laneStep)));
+        const y = -(height / 2 + 20) - index * (height * 0.65);
+        const bodyOptions = {
           angle,
           isStatic: true,
-          restitution: 0.3,
-          sleepThreshold: 60
-        });
+          restitution: 0.35,
+          friction: 0.1,
+          frictionAir: 0.015
+        };
+        const body = isCircle
+          ? Matter.Bodies.circle(x, y, radius, bodyOptions)
+          : Matter.Bodies.rectangle(x, y, width, height, {
+              ...bodyOptions,
+              chamfer: { radius }
+            });
+
+        gsap.set(capsule, { transformOrigin: "50% 50%" });
 
         const view = {
           wrapperX: gsap.quickSetter(throwable, "x", "px"),
@@ -333,8 +348,13 @@
           rotate: gsap.quickSetter(capsule, "rotation", "rad"),
           width,
           height,
-          radius
+          radius,
+          isCircle
         };
+
+        view.rotate(body.angle);
+        view.wrapperX(body.position.x - width / 2);
+        view.wrapperY(body.position.y - height / 2);
 
         this.bodies.push(body);
         Matter.Composite.add(this.engine.world, [body]);
@@ -354,13 +374,16 @@
         const view = this.bodyViews[index];
 
         view.rotate(body.angle);
-        view.wrapperX(body.position.x);
-        view.wrapperY(body.position.y);
+        view.wrapperX(body.position.x - view.width / 2);
+        view.wrapperY(body.position.y - view.height / 2);
       }
 
       if (!this.topBoundaryReady) {
-        const lastBody = this.bodies[bodyCount - 1];
-        if (lastBody && lastBody.position.y > this.height / 2) {
+        const allEntered = this.bodies.every((body, index) => {
+          const view = this.bodyViews[index];
+          return body.position.y > view.height / 2 + 20;
+        });
+        if (allEntered) {
           this.createTopBoundary();
           if (this.options.scrollGravity) {
             this.enableScrollGravity();
@@ -371,7 +394,7 @@
     }
 
     createTopBoundary() {
-      this.boundTop = Matter.Bodies.rectangle(0, -5000, 2 * this.width, 500, { isStatic: true });
+      this.boundTop = Matter.Bodies.rectangle(this.width / 2, -250, 2 * this.width, 500, { isStatic: true });
       Matter.Composite.add(this.engine.world, [this.boundTop]);
     }
 
@@ -433,10 +456,10 @@
 
     updateBoundaries() {
       if (this.boundTop) {
-        Matter.Body.setPosition(this.boundTop, { x: 0, y: -5000 });
+        Matter.Body.setPosition(this.boundTop, { x: this.width / 2, y: -250 });
         Matter.Body.setVertices(
           this.boundTop,
-          Matter.Bodies.rectangle(0, -5000, 2 * this.width, 500, { isStatic: true }).vertices
+          Matter.Bodies.rectangle(this.width / 2, -250, 2 * this.width, 500, { isStatic: true }).vertices
         );
       }
 
@@ -457,10 +480,10 @@
       }
 
       if (this.boundBottom) {
-        Matter.Body.setPosition(this.boundBottom, { x: 0, y: this.height + 250 });
+        Matter.Body.setPosition(this.boundBottom, { x: this.width / 2, y: this.height + 250 });
         Matter.Body.setVertices(
           this.boundBottom,
-          Matter.Bodies.rectangle(0, this.height + 250, 2 * this.width, 500, { isStatic: true }).vertices
+          Matter.Bodies.rectangle(this.width / 2, this.height + 250, 2 * this.width, 500, { isStatic: true }).vertices
         );
       }
     }
@@ -470,13 +493,15 @@
         const body = this.bodies[index];
         const view = this.bodyViews[index];
         const rect = throwable.getBoundingClientRect();
-        const width = rect.width;
-        const height = rect.height;
-        const radius = this.options.roundness === "sharp" ? 0 : height / 2;
-        const nextBody = Matter.Bodies.rectangle(body.position.x, body.position.y, width, height, {
-          chamfer: { radius },
-          angle: body.angle
-        });
+        const width = Math.max(rect.width, 40);
+        const height = Math.max(rect.height, 40);
+        const radius = view.isCircle ? Math.min(width, height) / 2 : (this.options.roundness === "sharp" ? 0 : height / 2);
+        const nextBody = view.isCircle
+          ? Matter.Bodies.circle(body.position.x, body.position.y, radius, { angle: body.angle })
+          : Matter.Bodies.rectangle(body.position.x, body.position.y, width, height, {
+              chamfer: { radius },
+              angle: body.angle
+            });
 
         view.width = width;
         view.height = height;
@@ -484,19 +509,14 @@
 
         Matter.Body.setVertices(body, nextBody.vertices);
 
-        if (body.position.y > this.height) {
-          Matter.Body.setPosition(body, {
-            x: body.position.x,
-            y: this.height / 2
-          });
+        const clampedX = gsap.utils.clamp(width / 2, Math.max(width / 2, this.width - width / 2), body.position.x);
+        const clampedY = Math.min(this.height - height / 2, body.position.y);
+        if (clampedX !== body.position.x || clampedY !== body.position.y) {
+          Matter.Body.setPosition(body, { x: clampedX, y: clampedY });
         }
 
-        if (body.position.x > this.width) {
-          Matter.Body.setPosition(body, {
-            x: gsap.utils.random(width / 2, this.width - width / 2),
-            y: body.position.y
-          });
-        }
+        view.wrapperX(body.position.x - width / 2);
+        view.wrapperY(body.position.y - height / 2);
       });
     }
 
